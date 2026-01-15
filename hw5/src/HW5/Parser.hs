@@ -89,6 +89,8 @@ binaryL name f = InfixL (binary name f)
 binaryR :: String -> HiFun -> Operator (ParsecT Void String Identity) HiExpr
 binaryR name f = InfixR (binary name f)
 
+binaryN name f = InfixN (binary name f)
+
 table :: [[Operator Parser HiExpr]]
 table =
   [ [ binaryL "*" HiFunMul,
@@ -97,12 +99,12 @@ table =
     [ binaryL "+" HiFunAdd,
       binaryL "-" HiFunSub
     ],
-    [ binaryL ">=" HiFunNotLessThan,
-      binaryL "<=" HiFunNotGreaterThan,
-      binaryL "<" HiFunLessThan,
-      binaryL ">" HiFunGreaterThan,
-      binaryL "==" HiFunEquals,
-      binaryL "/=" HiFunNotEquals
+    [ binaryN ">=" HiFunNotLessThan,
+      binaryN "<=" HiFunNotGreaterThan,
+      binaryN "<" HiFunLessThan,
+      binaryN ">" HiFunGreaterThan,
+      binaryN "==" HiFunEquals,
+      binaryN "/=" HiFunNotEquals
     ],
     [ binaryR "&&" HiFunAnd
     ],
