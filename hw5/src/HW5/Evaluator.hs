@@ -39,7 +39,7 @@ eval' (HiExprApply f xs) = do
         (HiFunEquals, a) -> booleanEval False False (==) a
         (HiFunNotLessThan, a) -> booleanEval False True (>=) a
         (HiFunNotGreaterThan, a) -> booleanEval True False (<=) a
-        (HiFunNotEquals, a) -> booleanEval True True (<) a
+        (HiFunNotEquals, a) -> booleanEval True True (!=) a
         (HiFunIf, [HiValueBool cond, a, b]) -> return (if cond then a else b)
         _ -> throwError HiErrorInvalidArgument
     _ -> throwError HiErrorInvalidFunction
