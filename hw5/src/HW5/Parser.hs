@@ -73,34 +73,38 @@ more expr = do
 pExpr :: Parser HiExpr
 pExpr = makeExprParser (choice [try pPrefix, between (symbol "(") (symbol ")") pExpr]) table
 
-binary :: String -> HiFun -> Operator (ParsecT Void String Identity) HiExpr
+binary :: String -> HiFun -> ParsecT Void String Identity (HiExpr -> HiExpr -> HiExpr)
 binary name f =
-  InfixL
-    ( try
-        ( do
-            _ <- symbol name
-            _ <- notFollowedBy (oneOf "=<>!&|")
-            return $ \left right ->
-              HiExprApply (HiExprValue (HiValueFunction f)) [left, right]
-        )
+  try
+    ( do
+        _ <- symbol name
+        _ <- notFollowedBy (oneOf "=<>!&|")
+        return $ \left right ->
+          HiExprApply (HiExprValue (HiValueFunction f)) [left, right]
     )
+
+binaryL :: String -> HiFun -> Operator (ParsecT Void String Identity) HiExpr
+binaryL name f = InfixL (binary name f)
+
+binaryR :: String -> HiFun -> Operator (ParsecT Void String Identity) HiExpr
+binaryR name f = InfixR (binary name f)
 
 table :: [[Operator Parser HiExpr]]
 table =
-  [ [ binary "*" HiFunMul,
-      binary "/" HiFunDiv
+  [ [ binaryL "*" HiFunMul,
+      binaryL "/" HiFunDiv
     ],
-    [ binary "+" HiFunAdd,
-      binary "-" HiFunSub
+    [ binaryL "+" HiFunAdd,
+      binaryL "-" HiFunSub
     ],
-    [ binary ">=" HiFunNotLessThan,
-      binary "<=" HiFunNotGreaterThan,
-      binary "<" HiFunLessThan,
-      binary ">" HiFunGreaterThan,
-      binary "==" HiFunEquals,
-      binary "/=" HiFunNotEquals
+    [ binaryL ">=" HiFunNotLessThan,
+      binaryL "<=" HiFunNotGreaterThan,
+      binaryL "<" HiFunLessThan,
+      binaryL ">" HiFunGreaterThan,
+      binaryL "==" HiFunEquals,
+      binaryL "/=" HiFunNotEquals
     ],
-    [ binary "&&" HiFunAnd,
-      binary "||" HiFunOr
+    [ binaryR "&&" HiFunAnd,
+      binaryR "||" HiFunOr
     ]
   ]
