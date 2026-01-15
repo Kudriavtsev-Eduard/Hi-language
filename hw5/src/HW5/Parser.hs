@@ -104,7 +104,7 @@ table =
       binaryL "==" HiFunEquals,
       binaryL "/=" HiFunNotEquals
     ],
-    [ binaryR "&&" HiFunAnd,
-      binaryR "||" HiFunOr
-    ]
+    [ binaryR "&&" HiFunAnd
+    ],
+    [binaryR "||" HiFunOr]
   ]
