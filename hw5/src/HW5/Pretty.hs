@@ -23,7 +23,7 @@ prettyValue (HiValueFunction f) = pretty $ case f of
   HiFunEquals -> "equals"
   HiFunNotLessThan -> "not-less-than"
   HiFunNotGreaterThan -> "not-greater-than"
-  HiFunNotEquals -> "not-equal"
+  HiFunNotEquals -> "not-equals"
   HiFunIf -> "if"
 prettyValue (HiValueBool v) = pretty (if v then "true" else "false")
 

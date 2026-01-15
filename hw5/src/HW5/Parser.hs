@@ -39,7 +39,7 @@ pHiFun =
       HiFunEquals <$ symbol "equals",
       HiFunNotLessThan <$ symbol "not-less-than",
       HiFunNotGreaterThan <$ symbol "not-greater-than",
-      HiFunNotEquals <$ symbol "not-equal",
+      HiFunNotEquals <$ symbol "not-equals",
       HiFunNot <$ symbol "not",
       HiFunIf <$ symbol "if"
     ]
