@@ -11,7 +11,7 @@ eval = return . runIdentity . runExceptT . eval'
 
 toValueNumber :: (Monad m) => HiValue -> ExceptT HiError m HiValue
 toValueNumber num@(HiValueNumber _) = return num
-toValueNumber (HiValueBool b) = return $ HiValueNumber (if b then 1 else 0)
+-- toValueNumber (HiValueBool b) = return $ HiValueNumber (if b then 1 else 0)
 toValueNumber _ = throwError HiErrorInvalidArgument
 
 binaryNumEval :: (Monad m) => (Rational -> Rational -> ExceptT HiError m HiValue) -> [HiValue] -> ExceptT HiError m HiValue
@@ -36,7 +36,7 @@ divEval = binaryNumEval (\a b -> if b == 0 then throwError HiErrorDivideByZero e
 
 toValueBool :: (Monad m) => HiValue -> ExceptT HiError m HiValue
 toValueBool res@(HiValueBool _) = return res
-toValueBool (HiValueNumber num) = return $ HiValueBool (num /= 0)
+-- toValueBool (HiValueNumber num) = return $ HiValueBool (num /= 0)
 toValueBool _ = throwError HiErrorInvalidArgument
 
 binaryBoolEval :: (Monad m) => (Bool -> Bool -> Bool) -> [HiValue] -> ExceptT HiError m HiValue
