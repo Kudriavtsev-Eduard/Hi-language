@@ -51,13 +51,14 @@ pHiValueBool :: Parser HiValue
 pHiValueBool = fmap HiValueBool ((True <$ symbol "true") <|> (False <$ symbol "false"))
 
 pHiValue :: Parser HiValue
-pHiValue = choice [try (fmap HiValueFunction pHiFun), try pHiValueBool, pHiValueNumber]
+pHiValue = choice [try (fmap HiValueFunction pHiFun), try pHiValueBool, try pHiValueNumber, between (symbol "(") (symbol ")") pHiValue]
 
 pHiValueExpr :: Parser HiExpr
 pHiValueExpr = HiExprValue <$> pHiValue
 
 pApply :: Parser HiExpr
 pApply = do
+  _ <- pSpace
   f <- pHiValue
   args <- between (symbol "(") (symbol ")") (pExpr `sepBy` symbol ",")
   return $ HiExprApply (HiExprValue f) args
