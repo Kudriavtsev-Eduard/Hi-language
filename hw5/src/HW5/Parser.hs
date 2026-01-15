@@ -90,10 +90,10 @@ table =
     [ binary "+" HiFunAdd,
       binary "-" HiFunSub
     ],
-    [ binary "<" HiFunLessThan,
-      binary ">" HiFunGreaterThan,
-      binary ">=" HiFunNotLessThan,
+    [ binary ">=" HiFunNotLessThan,
       binary "<=" HiFunNotGreaterThan,
+      binary "<" HiFunLessThan,
+      binary ">" HiFunGreaterThan,
       binary "==" HiFunEquals,
       binary "/=" HiFunNotEquals
     ],
