@@ -9,10 +9,6 @@ import HW5.Base
 eval :: (Monad m) => HiExpr -> m (Either HiError HiValue)
 eval = return . runIdentity . runExceptT . eval'
 
-boolToRational :: Bool -> Rational
-boolToRational True = 1
-boolToRational _ = 0
-
 binaryNumEval :: (Monad m) => (Rational -> Rational -> ExceptT HiError m HiValue) -> [HiValue] -> ExceptT HiError m HiValue
 binaryNumEval func [HiValueNumber a, HiValueNumber b] = func a b
 binaryNumEval _ [_, _] = throwError HiErrorInvalidArgument
@@ -53,13 +49,9 @@ notEval =
         _ -> throwError HiErrorInvalidArgument
     )
 
-booleanEval :: (Monad m) => Bool -> Bool -> (Rational -> Rational -> Bool) -> [HiValue] -> ExceptT HiError m HiValue
-booleanEval _ _ inner [HiValueBool a, HiValueBool b] = return $ HiValueBool (inner (boolToRational a) (boolToRational b))
-booleanEval _ _ inner [HiValueNumber a, HiValueNumber b] = return $ HiValueBool (inner a b)
-booleanEval interB _ _ [HiValueBool _, HiValueNumber _] = return $ HiValueBool interB
-booleanEval _ interN _ [HiValueNumber _, HiValueBool _] = return $ HiValueBool interN
-booleanEval _ _ _ [_, _] = throwError HiErrorInvalidArgument
-booleanEval _ _ _ _ = throwError HiErrorArityMismatch
+comparisonEval :: (Monad m) => (HiValue -> HiValue -> Bool) -> [HiValue] -> ExceptT HiError m HiValue
+comparisonEval comparator [a, b] = return $ HiValueBool (comparator a b)
+comparisonEval _ _ = throwError HiErrorArityMismatch
 
 ifEval :: (Monad m) => [HiExpr] -> ExceptT HiError m HiValue
 ifEval [cond, first, second] = do
@@ -85,10 +77,10 @@ eval' (HiExprApply f xs) = do
         HiFunAnd -> andEval xs'
         HiFunOr -> orEval xs'
         HiFunNot -> notEval xs'
-        HiFunLessThan -> booleanEval True False (<) xs'
-        HiFunGreaterThan -> booleanEval False True (>) xs'
-        HiFunEquals -> booleanEval False False (==) xs'
-        HiFunNotLessThan -> booleanEval False True (>=) xs'
-        HiFunNotGreaterThan -> booleanEval True False (<=) xs'
-        HiFunNotEquals -> booleanEval True True (/=) xs'
+        HiFunLessThan -> comparisonEval (<) xs'
+        HiFunGreaterThan -> comparisonEval (>) xs'
+        HiFunEquals -> comparisonEval (==) xs'
+        HiFunNotLessThan -> comparisonEval (>=) xs'
+        HiFunNotGreaterThan -> comparisonEval (<=) xs'
+        HiFunNotEquals -> comparisonEval (/=) xs'
     _ -> throwError HiErrorInvalidFunction

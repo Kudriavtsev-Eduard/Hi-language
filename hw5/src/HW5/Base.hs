@@ -15,13 +15,13 @@ data HiFun
   | HiFunNotGreaterThan
   | HiFunNotEquals
   | HiFunIf
-  deriving (Show)
+  deriving (Show, Eq, Ord)
 
 data HiValue
-  = HiValueNumber Rational
+  = HiValueBool Bool
+  | HiValueNumber Rational
   | HiValueFunction HiFun
-  | HiValueBool Bool
-  deriving (Show)
+  deriving (Show, Eq, Ord)
 
 data HiExpr
   = HiExprValue HiValue
