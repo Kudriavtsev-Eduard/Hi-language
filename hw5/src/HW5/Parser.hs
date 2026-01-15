@@ -79,7 +79,7 @@ binary name f =
     ( try
         ( do
             _ <- symbol name
-            _ <- notFollowedBy (oneOf ("=<>!&|" :: String))
+            _ <- notFollowedBy (oneOf "=<>!&|")
             return $ \left right ->
               HiExprApply (HiExprValue (HiValueFunction f)) [left, right]
         )
