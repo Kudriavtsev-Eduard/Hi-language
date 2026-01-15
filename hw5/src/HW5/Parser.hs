@@ -89,6 +89,7 @@ binaryL name f = InfixL (binary name f)
 binaryR :: String -> HiFun -> Operator (ParsecT Void String Identity) HiExpr
 binaryR name f = InfixR (binary name f)
 
+binaryN :: String -> HiFun -> Operator (ParsecT Void String Identity) HiExpr
 binaryN name f = InfixN (binary name f)
 
 table :: [[Operator Parser HiExpr]]
