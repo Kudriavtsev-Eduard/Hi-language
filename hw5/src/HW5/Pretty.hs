@@ -44,9 +44,10 @@ toFraction :: Rational -> String
 toFraction r
   | abs whole == 0 = fracStr
   | numerator frac == 0 = show whole
-  | whole < 0 = show whole ++ " + " ++ show (abs (numerator frac)) ++ "/" ++ show (denominator frac)
-  | otherwise = show whole ++ " + " ++ fracStr
+  | whole < 0 = show whole ++ " - " ++ absFracStr
+  | otherwise = show whole ++ " + " ++ absFracStr
   where
-    whole = div (numerator r) (denominator r)
-    frac = abs (mod (numerator r) (denominator r)) % denominator r
+    whole = quot (numerator r) (denominator r)
+    frac = rem (numerator r) (denominator r) % denominator r
     fracStr = show (numerator frac) ++ "/" ++ show (denominator frac)
+    absFracStr = show (abs (numerator frac)) ++ "/" ++ show (denominator frac)
