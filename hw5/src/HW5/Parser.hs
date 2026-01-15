@@ -76,10 +76,13 @@ pExpr = makeExprParser (choice [try pPrefix, between (symbol "(") (symbol ")") p
 binary :: String -> HiFun -> Operator (ParsecT Void String Identity) HiExpr
 binary name f =
   InfixL
-    ( do
-        _ <- symbol name
-        return $ \left right ->
-          HiExprApply (HiExprValue (HiValueFunction f)) [left, right]
+    ( try
+        ( do
+            _ <- symbol name
+            _ <- notFollowedBy (oneOf ("=<>!&|" :: String))
+            return $ \left right ->
+              HiExprApply (HiExprValue (HiValueFunction f)) [left, right]
+        )
     )
 
 table :: [[Operator Parser HiExpr]]
