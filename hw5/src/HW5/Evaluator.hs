@@ -9,9 +9,17 @@ import HW5.Base
 eval :: (Monad m) => HiExpr -> m (Either HiError HiValue)
 eval = return . runIdentity . runExceptT . eval'
 
+toValueNumber :: (Monad m) => HiValue -> ExceptT HiError m HiValue
+toValueNumber num@(HiValueNumber _) = return num
+toValueNumber (HiValueBool b) = return $ HiValueNumber (if b then 1 else 0)
+toValueNumber _ = throwError HiErrorInvalidArgument
+
 binaryNumEval :: (Monad m) => (Rational -> Rational -> ExceptT HiError m HiValue) -> [HiValue] -> ExceptT HiError m HiValue
 binaryNumEval func [HiValueNumber a, HiValueNumber b] = func a b
-binaryNumEval _ [_, _] = throwError HiErrorInvalidArgument
+binaryNumEval f [a, b] = do
+  aNum <- toValueNumber a
+  bNum <- toValueNumber b
+  binaryNumEval f [aNum, bNum]
 binaryNumEval _ _ = throwError HiErrorArityMismatch
 
 addEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
@@ -26,9 +34,17 @@ mulEval = binaryNumEval (\a b -> return $ HiValueNumber (a * b))
 divEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
 divEval = binaryNumEval (\a b -> if b == 0 then throwError HiErrorDivideByZero else return $ HiValueNumber (a / b))
 
+toValueBool :: (Monad m) => HiValue -> ExceptT HiError m HiValue
+toValueBool res@(HiValueBool _) = return res
+toValueBool (HiValueNumber num) = return $ HiValueBool (num /= 0)
+toValueBool _ = throwError HiErrorInvalidArgument
+
 binaryBoolEval :: (Monad m) => (Bool -> Bool -> Bool) -> [HiValue] -> ExceptT HiError m HiValue
 binaryBoolEval f [HiValueBool a, HiValueBool b] = return $ HiValueBool (f a b)
-binaryBoolEval _ [_, _] = throwError HiErrorInvalidArgument
+binaryBoolEval f [a, b] = do
+  aBool <- toValueBool a
+  bBool <- toValueBool b
+  binaryBoolEval f [aBool, bBool]
 binaryBoolEval _ _ = throwError HiErrorArityMismatch
 
 andEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
