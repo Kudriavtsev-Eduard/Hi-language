@@ -32,7 +32,6 @@ pHiFun =
       HiFunMul <$ symbol "mul",
       HiFunAdd <$ symbol "add",
       HiFunSub <$ symbol "sub",
-      HiFunNot <$ symbol "not",
       HiFunAnd <$ symbol "and",
       HiFunOr <$ symbol "or",
       HiFunLessThan <$ symbol "less-than",
@@ -41,6 +40,7 @@ pHiFun =
       HiFunNotLessThan <$ symbol "not-less-than",
       HiFunNotGreaterThan <$ symbol "not-greater-than",
       HiFunNotEquals <$ symbol "not-equal",
+      HiFunNot <$ symbol "not",
       HiFunIf <$ symbol "if"
     ]
 
