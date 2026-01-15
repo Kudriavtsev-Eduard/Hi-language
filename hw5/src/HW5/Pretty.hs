@@ -1,0 +1,52 @@
+module HW5.Pretty (prettyValue) where
+
+import Control.Monad (msum)
+import Data.Maybe (fromMaybe)
+import Data.Ratio
+import Data.Scientific
+import HW5.Base
+import Prettyprinter
+import Prettyprinter.Render.Terminal
+
+prettyValue :: HiValue -> Doc AnsiStyle
+prettyValue (HiValueNumber num) = pretty $ showRational num
+prettyValue (HiValueFunction f) = pretty $ case f of
+  HiFunAdd -> "add"
+  HiFunSub -> "sub"
+  HiFunMul -> "mul"
+  HiFunDiv -> "div"
+  HiFunNot -> "not"
+  HiFunAnd -> "and"
+  HiFunOr -> "or"
+  HiFunLessThan -> "less-than"
+  HiFunGreaterThan -> "greater-than"
+  HiFunEquals -> "equals"
+  HiFunNotLessThan -> "not-less-than"
+  HiFunNotGreaterThan -> "not-greater-than"
+  HiFunNotEquals -> "not-equal"
+  HiFunIf -> "if"
+prettyValue (HiValueBool v) = pretty (if v then "true" else "false")
+
+showRational :: Rational -> String
+showRational r = fromMaybe (toFraction r) (msum [toIntString r, toFiniteDecimal r])
+
+toIntString :: Rational -> Maybe String
+toIntString r
+  | denominator r == 1 = Just (show (numerator r))
+  | otherwise = Nothing
+
+toFiniteDecimal :: Rational -> Maybe String
+toFiniteDecimal r = case fromRationalRepetendUnlimited r of
+  (s, Nothing) -> Just (formatScientific Fixed Nothing s)
+  _ -> Nothing
+
+toFraction :: Rational -> String
+toFraction r
+  | abs whole == 0 = fracStr
+  | numerator frac == 0 = show whole
+  | whole < 0 = show whole ++ " + " ++ show (abs (numerator frac)) ++ "/" ++ show (denominator frac)
+  | otherwise = show whole ++ " + " ++ fracStr
+  where
+    whole = div (numerator r) (denominator r)
+    frac = abs (mod (numerator r) (denominator r)) % denominator r
+    fracStr = show (numerator frac) ++ "/" ++ show (denominator frac)
