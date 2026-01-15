@@ -2,6 +2,9 @@
 
 module HW5.Parser (parse) where
 
+import Control.Monad.Combinators
+import Control.Monad.Combinators.Expr
+import Data.Functor.Identity (Identity)
 import Data.Void
 import HW5.Base
 import Text.Megaparsec hiding (parse)
@@ -9,7 +12,7 @@ import Text.Megaparsec.Char
 import Text.Megaparsec.Char.Lexer qualified as L
 
 parse :: String -> Either (ParseErrorBundle String Void) HiExpr
-parse = runParser (pExpr <* eof) ""
+parse = runParser (makeExprParser pExpr table <* eof) ""
 
 type Parser = Parsec Void String
 
@@ -48,7 +51,7 @@ pHiValueNumber :: Parser HiValue
 pHiValueNumber = fmap (HiValueNumber . toRational) (L.signed pSpace (pLexeme L.scientific))
 
 pHiValueBool :: Parser HiValue
-pHiValueBool = fmap HiValueBool ((True <$ symbol "true") <|> (False <$ symbol "false"))
+pHiValueBool = fmap HiValueBool (True <$ symbol "true" <|> False <$ symbol "false")
 
 pHiValue :: Parser HiValue
 pHiValue = choice [try (fmap HiValueFunction pHiFun), try pHiValueBool, try pHiValueNumber, between (symbol "(") (symbol ")") pHiValue]
@@ -66,3 +69,32 @@ more expr = do
   case args of
     Just exprs -> more (HiExprApply expr exprs)
     Nothing -> return expr
+
+binary :: String -> HiFun -> Operator (ParsecT Void String Identity) HiExpr
+binary name f =
+  InfixL
+    ( do
+        _ <- symbol name
+        return $ \left right ->
+          HiExprApply (HiExprValue (HiValueFunction f)) [left, right]
+    )
+
+table :: [[Operator Parser HiExpr]]
+table =
+  [ [ binary "*" HiFunMul,
+      binary "/" HiFunDiv
+    ],
+    [ binary "+" HiFunAdd,
+      binary "-" HiFunSub
+    ],
+    [ binary "<" HiFunLessThan,
+      binary ">" HiFunGreaterThan,
+      binary ">=" HiFunNotLessThan,
+      binary "<=" HiFunNotGreaterThan,
+      binary "==" HiFunEquals,
+      binary "/=" HiFunNotEquals
+    ],
+    [ binary "&&" HiFunAnd,
+      binary "||" HiFunOr
+    ]
+  ]
