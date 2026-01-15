@@ -12,7 +12,7 @@ import Text.Megaparsec.Char
 import Text.Megaparsec.Char.Lexer qualified as L
 
 parse :: String -> Either (ParseErrorBundle String Void) HiExpr
-parse = runParser (makeExprParser pExpr table <* eof) ""
+parse = runParser (pExpr <* eof) ""
 
 type Parser = Parsec Void String
 
@@ -54,10 +54,10 @@ pHiValueBool :: Parser HiValue
 pHiValueBool = fmap HiValueBool (True <$ symbol "true" <|> False <$ symbol "false")
 
 pHiValue :: Parser HiValue
-pHiValue = choice [try (fmap HiValueFunction pHiFun), try pHiValueBool, try pHiValueNumber, between (symbol "(") (symbol ")") pHiValue]
+pHiValue = choice [try (fmap HiValueFunction pHiFun), try pHiValueBool, try pHiValueNumber]
 
-pExpr :: Parser HiExpr
-pExpr = do
+pPrefix :: Parser HiExpr
+pPrefix = do
   _ <- pSpace
   f <- pHiValue
   more (HiExprValue f)
@@ -69,6 +69,9 @@ more expr = do
   case args of
     Just exprs -> more (HiExprApply expr exprs)
     Nothing -> return expr
+
+pExpr :: Parser HiExpr
+pExpr = makeExprParser (choice [try pPrefix, between (symbol "(") (symbol ")") pExpr]) table
 
 binary :: String -> HiFun -> Operator (ParsecT Void String Identity) HiExpr
 binary name f =
