@@ -1,6 +1,7 @@
 module HW5.Base (HiFun (..), HiValue (..), HiExpr (..), HiError (..)) where
 
 import Data.Text
+import Data.Sequence(Seq)
 
 data HiFun
   = HiFunDiv
@@ -22,6 +23,9 @@ data HiFun
   | HiFunToLower
   | HiFunReverse
   | HiFunTrim
+  | HiFunList
+  | HiFunRange
+  | HiFunFold
   deriving (Show, Eq, Ord)
 
 data HiValue
@@ -30,6 +34,7 @@ data HiValue
   | HiValueFunction HiFun
   | HiValueNull
   | HiValueString Text
+  | HiValueList (Seq HiValue)
   deriving (Show, Eq, Ord)
 
 data HiExpr

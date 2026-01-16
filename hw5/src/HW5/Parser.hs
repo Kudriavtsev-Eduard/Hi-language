@@ -50,7 +50,10 @@ pHiFun =
       HiFunToUpper <$ symbol "to-upper",
       HiFunToLower <$ symbol "to-lower",
       HiFunReverse <$ symbol "reverse",
-      HiFunTrim <$ symbol "trim"
+      HiFunTrim <$ symbol "trim",
+      HiFunList <$ symbol "list",
+      HiFunRange <$ symbol "range",
+      HiFunFold <$ symbol "fold"
     ]
 
 pHiValueNumber :: Parser HiValue
@@ -71,11 +74,14 @@ pHiValueString = do
 pHiValue :: Parser HiValue
 pHiValue = choice [try (fmap HiValueFunction pHiFun), try pHiValueBool, try pHiValueNull, try pHiValueNumber, try pHiValueString]
 
-pPrefix :: Parser HiExpr
-pPrefix = do
+pHiValueExpr :: Parser HiExpr
+pHiValueExpr = fmap HiExprValue pHiValue
+
+pApply :: Parser HiExpr
+pApply = do
   _ <- pSpace
-  f <- pHiValue
-  more (HiExprValue f)
+  f <- choice [try pHiValueExpr, pListExpr]
+  more f
 
 more :: HiExpr -> Parser HiExpr
 more expr = do
@@ -85,8 +91,17 @@ more expr = do
     Just exprs -> more (HiExprApply expr exprs)
     Nothing -> return expr
 
+pBracketedExpr :: Parser HiExpr
+pBracketedExpr = between (symbol "(") (symbol ")") pExpr
+
+pListExpr :: Parser HiExpr
+pListExpr =
+  fmap
+    (HiExprApply (HiExprValue (HiValueFunction HiFunList)))
+    (between (symbol "[") (symbol "]") (pExpr `sepBy` symbol ","))
+
 pExpr :: Parser HiExpr
-pExpr = makeExprParser (choice [try pPrefix, between (symbol "(") (symbol ")") pExpr]) table
+pExpr = makeExprParser (choice (fmap try [pApply, pBracketedExpr, pListExpr])) table
 
 binary :: String -> HiFun -> ParsecT Void String Identity (HiExpr -> HiExpr -> HiExpr)
 binary name f =

@@ -1,6 +1,7 @@
 module HW5.Pretty (prettyValue) where
 
 import Control.Monad (msum)
+import Data.Foldable (toList)
 import Data.Maybe (fromMaybe)
 import Data.Ratio
 import Data.Scientific
@@ -31,9 +32,13 @@ prettyValue (HiValueFunction f) = pretty $ case f of
   HiFunToLower -> "to-lower"
   HiFunReverse -> "reverse"
   HiFunTrim -> "trim"
+  HiFunList -> "list"
+  HiFunRange -> "range"
+  HiFunFold -> "fold"
 prettyValue (HiValueBool v) = pretty (if v then "true" else "false")
 prettyValue HiValueNull = pretty "null"
 prettyValue (HiValueString text) = pretty (snoc (cons '"' text) '"')
+prettyValue (HiValueList s) = list $ map prettyValue (toList s)
 
 showRational :: Rational -> String
 showRational r = fromMaybe (toFraction r) (msum [toIntString r, toFiniteDecimal r])
