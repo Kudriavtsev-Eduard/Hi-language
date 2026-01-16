@@ -48,7 +48,7 @@ pHiFun =
       HiFunIf <$ symbol "if",
       HiFunLength <$ symbol "length",
       HiFunToUpper <$ symbol "to-upper",
-      HiFunToLower <$ symbol "hi-fun-to-lower",
+      HiFunToLower <$ symbol "to-lower",
       HiFunReverse <$ symbol "reverse",
       HiFunTrim <$ symbol "trim"
     ]
