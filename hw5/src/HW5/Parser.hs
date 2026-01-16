@@ -5,6 +5,7 @@ module HW5.Parser (parse) where
 import Control.Monad.Combinators
 import Control.Monad.Combinators.Expr
 import Data.Functor.Identity (Identity)
+import Data.Text
 import Data.Void
 import HW5.Base
 import Text.Megaparsec hiding (parse)
@@ -44,7 +45,12 @@ pHiFun =
       HiFunNotGreaterThan <$ symbol "not-greater-than",
       HiFunNotEquals <$ symbol "not-equals",
       HiFunNot <$ symbol "not",
-      HiFunIf <$ symbol "if"
+      HiFunIf <$ symbol "if",
+      HiFunLength <$ symbol "length",
+      HiFunToUpper <$ symbol "to-upper",
+      HiFunToLower <$ symbol "hi-fun-to-lower",
+      HiFunReverse <$ symbol "reverse",
+      HiFunTrim <$ symbol "trim"
     ]
 
 pHiValueNumber :: Parser HiValue
@@ -53,8 +59,17 @@ pHiValueNumber = fmap (HiValueNumber . toRational) (L.signed pSpace (pLexeme L.s
 pHiValueBool :: Parser HiValue
 pHiValueBool = fmap HiValueBool (True <$ symbol "true" <|> False <$ symbol "false")
 
+pHiValueNull :: Parser HiValue
+pHiValueNull = HiValueNull <$ symbol "null"
+
+pHiValueString :: Parser HiValue
+pHiValueString = do
+  _ <- char '"'
+  contents <- manyTill L.charLiteral (char '"')
+  return $ HiValueString $ pack contents
+
 pHiValue :: Parser HiValue
-pHiValue = choice [try (fmap HiValueFunction pHiFun), try pHiValueBool, try pHiValueNumber]
+pHiValue = choice [try (fmap HiValueFunction pHiFun), try pHiValueBool, try pHiValueNull, try pHiValueNumber, try pHiValueString]
 
 pPrefix :: Parser HiExpr
 pPrefix = do

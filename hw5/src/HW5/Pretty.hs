@@ -4,6 +4,7 @@ import Control.Monad (msum)
 import Data.Maybe (fromMaybe)
 import Data.Ratio
 import Data.Scientific
+import Data.Text (cons, snoc)
 import HW5.Base
 import Prettyprinter
 import Prettyprinter.Render.Terminal
@@ -25,7 +26,14 @@ prettyValue (HiValueFunction f) = pretty $ case f of
   HiFunNotGreaterThan -> "not-greater-than"
   HiFunNotEquals -> "not-equals"
   HiFunIf -> "if"
+  HiFunLength -> "length"
+  HiFunToUpper -> "to-upper"
+  HiFunToLower -> "to-lower"
+  HiFunReverse -> "reverse"
+  HiFunTrim -> "trim"
 prettyValue (HiValueBool v) = pretty (if v then "true" else "false")
+prettyValue HiValueNull = pretty "null"
+prettyValue (HiValueString text) = pretty (snoc (cons '"' text) '"')
 
 showRational :: Rational -> String
 showRational r = fromMaybe (toFraction r) (msum [toIntString r, toFiniteDecimal r])

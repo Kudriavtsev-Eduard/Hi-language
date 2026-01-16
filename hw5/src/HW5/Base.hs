@@ -1,5 +1,7 @@
 module HW5.Base (HiFun (..), HiValue (..), HiExpr (..), HiError (..)) where
 
+import Data.Text
+
 data HiFun
   = HiFunDiv
   | HiFunMul
@@ -15,12 +17,19 @@ data HiFun
   | HiFunNotGreaterThan
   | HiFunNotEquals
   | HiFunIf
+  | HiFunLength
+  | HiFunToUpper
+  | HiFunToLower
+  | HiFunReverse
+  | HiFunTrim
   deriving (Show, Eq, Ord)
 
 data HiValue
   = HiValueBool Bool
   | HiValueNumber Rational
   | HiValueFunction HiFun
+  | HiValueNull
+  | HiValueString Text
   deriving (Show, Eq, Ord)
 
 data HiExpr
