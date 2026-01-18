@@ -323,12 +323,17 @@ valuesEval' :: (Monad m) => M.Map HiValue HiValue -> ExceptT HiError m HiValue
 valuesEval' m = return $ HiValueList (fromList $ M.elems m)
 
 countEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
-countEval [HiValueString str] =
-  return $
-    HiValueDict $
-      fmap HiValueNumber (foldl (\m c -> M.insertWith (+) (HiValueString $ T.pack [c]) 1 m) M.empty (T.unpack str))
+countEval [HiValueString str] = countEval' (\c -> HiValueString $ T.pack [c]) (T.unpack str)
+countEval [HiValueList lst] = countEval' id lst
+countEval [HiValueBytes bts] = countEval' (HiValueNumber . toRational) (BS.unpack bts)
 countEval [_] = throwError HiErrorInvalidArgument
 countEval _ = throwError HiErrorArityMismatch
+
+countEval' :: (Monad m, Foldable t) => (a -> HiValue) -> t a -> ExceptT HiError m HiValue
+countEval' f lst =
+  return $
+    HiValueDict $
+      fmap HiValueNumber (foldl (\m c -> M.insertWith (+) (f c) 1 m) M.empty lst)
 
 invertEval' :: (Monad m) => M.Map HiValue HiValue -> ExceptT HiError m HiValue
 invertEval' m =
