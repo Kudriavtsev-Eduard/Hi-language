@@ -144,7 +144,7 @@ pRun expr = do
 
 pDotApply :: HiExpr -> Parser HiExpr
 pDotApply expr = do
-  _ <- symbol "."
+  _ <- char '.'
   identifier <- ((:) <$> letterChar <*> many alphaNumChar) `sepBy1` char '-'
   return $ HiExprApply expr [HiExprValue (HiValueString $ intercalate (pack "-") (fmap pack identifier))]
 
