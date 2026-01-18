@@ -11,7 +11,6 @@ import Data.ByteString qualified as BS
 import Data.ByteString.Lazy (fromStrict, toStrict)
 import Data.Foldable (toList)
 import Data.Map qualified as M
-import Data.Map.Utils (flipM)
 import Data.Maybe (fromMaybe)
 import Data.Ratio
 import Data.Semigroup
@@ -332,7 +331,12 @@ countEval [_] = throwError HiErrorInvalidArgument
 countEval _ = throwError HiErrorArityMismatch
 
 invertEval' :: (Monad m) => M.Map HiValue HiValue -> ExceptT HiError m HiValue
-invertEval' m = return $ HiValueDict $ fmap (HiValueList . fromList) (flipM m)
+invertEval' m =
+  return $
+    HiValueDict $
+      fmap (HiValueList . fromList) (M.foldlWithKey insertKey M.empty m)
+  where
+    insertKey acc k v = M.insertWith (++) v [k] acc
 
 dictEval :: (Monad m) => M.Map HiValue HiValue -> [HiValue] -> ExceptT HiError m HiValue
 dictEval m [value] = case M.lookup value m of
