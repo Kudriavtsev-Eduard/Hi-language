@@ -69,7 +69,8 @@ pHiFun =
         HiFunRead <$ symbol "read",
         HiFunWrite <$ symbol "write",
         HiFunMkDir <$ symbol "mkdir",
-        HiFunChDir <$ symbol "cd"
+        HiFunChDir <$ symbol "cd",
+        HiFunParseTime <$ symbol "parse-time"
       ]
 
 pHiValueNumber :: Parser HiValue
@@ -98,7 +99,11 @@ pHiValueBytes = fmap (HiValueBytes . BS.pack) (between (symbol "[#") (symbol "#]
 
 pHiAction :: Parser HiValue
 pHiAction =
-  HiValueAction <$> choice [HiActionCwd <$ symbol "cwd"]
+  HiValueAction
+    <$> choice
+      [ HiActionCwd <$ symbol "cwd",
+        HiActionNow <$ symbol "now"
+      ]
 
 pHiValue :: Parser HiValue
 pHiValue =

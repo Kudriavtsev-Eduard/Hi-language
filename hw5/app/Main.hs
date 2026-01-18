@@ -11,7 +11,7 @@ import System.IO
 import Text.Megaparsec.Error
 
 main :: IO ()
-main = runHIO runApplication (fromList [AllowRead, AllowWrite])
+main = runHIO runApplication (fromList [AllowRead, AllowWrite, AllowTime])
 
 runApplication :: HIO ()
 runApplication = do

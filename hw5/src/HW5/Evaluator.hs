@@ -16,8 +16,10 @@ import Data.Semigroup
 import Data.Sequence
 import Data.Text qualified as T
 import Data.Text.Encoding (decodeUtf8', encodeUtf8)
+import Data.Time.Clock
 import Data.Word (Word8)
 import HW5.Base
+import Text.Read (readMaybe)
 import Prelude hiding (drop, length, lookup, reverse, take)
 
 eval :: (HiMonad m) => HiExpr -> m (Either HiError HiValue)
@@ -36,13 +38,15 @@ binaryNumEval f [a, b] = do
 binaryNumEval _ _ = throwError HiErrorArityMismatch
 
 addEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+addEval [HiValueTime time, HiValueNumber d] = return $ HiValueTime (addUTCTime (fromRational d) time)
 addEval [HiValueBytes bStr1, HiValueBytes bStr2] = return $ HiValueBytes (BS.append bStr1 bStr2)
 addEval [HiValueList lst1, HiValueList lst2] = return $ HiValueList (lst1 >< lst2)
 addEval [HiValueString s1, HiValueString s2] = return $ HiValueString (T.concat [s1, s2])
 addEval args = binaryNumEval (\a b -> return $ HiValueNumber (a + b)) args
 
 subEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
-subEval = binaryNumEval (\a b -> return $ HiValueNumber (a - b))
+subEval [HiValueTime first, HiValueTime second] = return $ HiValueNumber $ toRational (diffUTCTime first second)
+subEval args = binaryNumEval (\a b -> return $ HiValueNumber (a - b)) args
 
 numToInt :: (Monad m) => Rational -> ExceptT HiError m Int
 numToInt num
@@ -289,6 +293,11 @@ cdEval [HiValueString name] = return $ HiValueAction (HiActionChDir (T.unpack na
 cdEval [_] = throwError HiErrorInvalidArgument
 cdEval _ = throwError HiErrorArityMismatch
 
+parseTimeEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+parseTimeEval [HiValueString str] = return $ maybe HiValueNull HiValueTime (readMaybe $ T.unpack str)
+parseTimeEval [_] = throwError HiErrorInvalidArgument
+parseTimeEval _ = throwError HiErrorArityMismatch
+
 applicationEval :: (HiMonad m) => HiExpr -> [HiExpr] -> ExceptT HiError m HiValue
 applicationEval f xs = do
   f' <- eval' f
@@ -330,6 +339,7 @@ applicationEval f xs = do
           HiFunWrite -> writeEval
           HiFunMkDir -> mkdirEval
           HiFunChDir -> cdEval
+          HiFunParseTime -> parseTimeEval
         )
         xs'
     HiValueString s -> do

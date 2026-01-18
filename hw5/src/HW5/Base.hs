@@ -6,6 +6,7 @@ import Codec.Serialise (Serialise)
 import Data.ByteString (ByteString)
 import Data.Sequence (Seq)
 import Data.Text
+import Data.Time.Clock (UTCTime)
 import GHC.Generics (Generic)
 
 data HiFun
@@ -43,6 +44,7 @@ data HiFun
   | HiFunWrite
   | HiFunMkDir
   | HiFunChDir
+  | HiFunParseTime
   deriving (Show, Eq, Ord, Generic)
 
 instance Serialise HiFun
@@ -56,6 +58,7 @@ data HiValue
   | HiValueList (Seq HiValue)
   | HiValueBytes ByteString
   | HiValueAction HiAction
+  | HiValueTime UTCTime
   deriving (Show, Eq, Ord, Generic)
 
 instance Serialise HiValue
@@ -79,6 +82,7 @@ data HiAction
   | HiActionMkDir FilePath
   | HiActionChDir FilePath
   | HiActionCwd
+  | HiActionNow
   deriving (Show, Eq, Ord, Generic)
 
 instance Serialise HiAction

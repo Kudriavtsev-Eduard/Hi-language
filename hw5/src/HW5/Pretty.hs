@@ -50,17 +50,20 @@ prettyValue (HiValueFunction f) = pretty $ case f of
   HiFunWrite -> "write"
   HiFunMkDir -> "mkdir"
   HiFunChDir -> "cd"
-prettyValue (HiValueBool v) = pretty (if v then "true" else "false")
-prettyValue HiValueNull = pretty "null"
-prettyValue (HiValueString text) = pretty (snoc (cons '"' text) '"')
-prettyValue (HiValueList s) = list $ map prettyValue (toList s)
-prettyValue (HiValueBytes bts) = pretty $ showBytes bts
+  HiFunParseTime -> "parse-time"
 prettyValue (HiValueAction action) = pretty $ case action of
   (HiActionRead path) -> "read(\"" ++ path ++ "\")"
   (HiActionWrite path bts) -> "write(\"" ++ path ++ "\", " ++ showBytes bts ++ ")"
   (HiActionMkDir path) -> "mkdir(\"" ++ path ++ "\")"
   (HiActionChDir path) -> "cd(\"" ++ path ++ "\")"
   HiActionCwd -> "cwd"
+  HiActionNow -> "now"
+prettyValue (HiValueBool v) = pretty (if v then "true" else "false")
+prettyValue HiValueNull = pretty "null"
+prettyValue (HiValueString text) = pretty (snoc (cons '"' text) '"')
+prettyValue (HiValueList s) = list $ map prettyValue (toList s)
+prettyValue (HiValueBytes bts) = pretty $ showBytes bts
+prettyValue (HiValueTime time) = pretty $ show time
 
 showBytes :: ByteString -> String
 showBytes bts = "[# " ++ unwords (fmap showWord8 (unpack bts)) ++ " #]"

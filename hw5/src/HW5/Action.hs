@@ -9,12 +9,14 @@ import Data.Sequence qualified as S
 import Data.Set
 import Data.Text qualified as T
 import Data.Text.Encoding (decodeUtf8')
+import Data.Time.Clock (getCurrentTime)
 import HW5.Base
 import System.Directory
 
 data HiPermission
   = AllowRead
   | AllowWrite
+  | AllowTime
   deriving (Show, Eq, Ord)
 
 newtype PermissionException
@@ -52,6 +54,9 @@ withWrite = withRequiredPermission AllowWrite
 withRead :: IO a -> HIO a
 withRead = withRequiredPermission AllowRead
 
+withTime :: IO a -> HIO a
+withTime = withRequiredPermission AllowTime
+
 toHiString :: String -> HiValue
 toHiString = HiValueString . T.pack
 
@@ -77,3 +82,4 @@ instance HiMonad HIO where
       ( doesDirectoryExist path
           >>= (\exists -> (if exists then getDirContents else getFileContents) path)
       )
+  runAction HiActionNow = withTime (fmap HiValueTime getCurrentTime)
