@@ -298,6 +298,14 @@ parseTimeEval [HiValueString str] = return $ maybe HiValueNull HiValueTime (read
 parseTimeEval [_] = throwError HiErrorInvalidArgument
 parseTimeEval _ = throwError HiErrorArityMismatch
 
+randEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+randEval [HiValueNumber left, HiValueNumber right] = do
+  leftNum <- numToInt left
+  rightNum <- numToInt right
+  return $ HiValueAction (HiActionRand leftNum rightNum)
+randEval [_, _] = throwError HiErrorInvalidArgument
+randEval _ = throwError HiErrorArityMismatch
+
 applicationEval :: (HiMonad m) => HiExpr -> [HiExpr] -> ExceptT HiError m HiValue
 applicationEval f xs = do
   f' <- eval' f
@@ -340,6 +348,7 @@ applicationEval f xs = do
           HiFunMkDir -> mkdirEval
           HiFunChDir -> cdEval
           HiFunParseTime -> parseTimeEval
+          HiFunRand -> randEval
         )
         xs'
     HiValueString s -> do

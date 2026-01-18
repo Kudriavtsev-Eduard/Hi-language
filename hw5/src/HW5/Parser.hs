@@ -70,7 +70,8 @@ pHiFun =
         HiFunWrite <$ symbol "write",
         HiFunMkDir <$ symbol "mkdir",
         HiFunChDir <$ symbol "cd",
-        HiFunParseTime <$ symbol "parse-time"
+        HiFunParseTime <$ symbol "parse-time",
+        HiFunRand <$ symbol "rand"
       ]
 
 pHiValueNumber :: Parser HiValue

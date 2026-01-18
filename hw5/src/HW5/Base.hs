@@ -45,6 +45,7 @@ data HiFun
   | HiFunMkDir
   | HiFunChDir
   | HiFunParseTime
+  | HiFunRand
   deriving (Show, Eq, Ord, Generic)
 
 instance Serialise HiFun
@@ -83,6 +84,7 @@ data HiAction
   | HiActionChDir FilePath
   | HiActionCwd
   | HiActionNow
+  | HiActionRand Int Int
   deriving (Show, Eq, Ord, Generic)
 
 instance Serialise HiAction

@@ -51,11 +51,13 @@ prettyValue (HiValueFunction f) = pretty $ case f of
   HiFunMkDir -> "mkdir"
   HiFunChDir -> "cd"
   HiFunParseTime -> "parse-time"
+  HiFunRand -> "rand"
 prettyValue (HiValueAction action) = pretty $ case action of
   (HiActionRead path) -> "read(\"" ++ path ++ "\")"
   (HiActionWrite path bts) -> "write(\"" ++ path ++ "\", " ++ showBytes bts ++ ")"
   (HiActionMkDir path) -> "mkdir(\"" ++ path ++ "\")"
   (HiActionChDir path) -> "cd(\"" ++ path ++ "\")"
+  (HiActionRand left right) -> "rand(" ++ show left ++ ", " ++ show right ++ ")"
   HiActionCwd -> "cwd"
   HiActionNow -> "now"
 prettyValue (HiValueBool v) = pretty (if v then "true" else "false")

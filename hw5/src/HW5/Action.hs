@@ -12,6 +12,7 @@ import Data.Text.Encoding (decodeUtf8')
 import Data.Time.Clock (getCurrentTime)
 import HW5.Base
 import System.Directory
+import System.Random (randomRIO)
 
 data HiPermission
   = AllowRead
@@ -83,3 +84,4 @@ instance HiMonad HIO where
           >>= (\exists -> (if exists then getDirContents else getFileContents) path)
       )
   runAction HiActionNow = withTime (fmap HiValueTime getCurrentTime)
+  runAction (HiActionRand left right) = liftIO $ fmap (HiValueNumber . toRational) (randomRIO (left, right))
