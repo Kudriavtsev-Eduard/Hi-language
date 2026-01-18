@@ -334,9 +334,7 @@ invertEval' :: (Monad m) => M.Map HiValue HiValue -> ExceptT HiError m HiValue
 invertEval' m =
   return $
     HiValueDict $
-      fmap (HiValueList . fromList) (M.foldlWithKey insertKey M.empty m)
-  where
-    insertKey acc k v = M.insertWith (++) v [k] acc
+      fmap (HiValueList . fromList) (M.foldlWithKey (\acc k v -> M.insertWith (++) v [k] acc) M.empty m)
 
 dictEval :: (Monad m) => M.Map HiValue HiValue -> [HiValue] -> ExceptT HiError m HiValue
 dictEval m [value] = case M.lookup value m of
