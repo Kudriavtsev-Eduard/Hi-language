@@ -46,6 +46,7 @@ data HiFun
   | HiFunChDir
   | HiFunParseTime
   | HiFunRand
+  | HiFunEcho
   deriving (Show, Eq, Ord, Generic)
 
 instance Serialise HiFun
@@ -85,6 +86,7 @@ data HiAction
   | HiActionCwd
   | HiActionNow
   | HiActionRand Int Int
+  | HiActionEcho Text
   deriving (Show, Eq, Ord, Generic)
 
 instance Serialise HiAction

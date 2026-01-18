@@ -76,6 +76,7 @@ getFileContents path = do
 instance HiMonad HIO where
   runAction (HiActionMkDir path) = withWrite (createDirectory path) $> HiValueNull
   runAction (HiActionWrite path bytes) = withWrite (BS.writeFile path bytes) $> HiValueNull
+  runAction (HiActionEcho str) = withWrite (putStrLn $ T.unpack str) $> HiValueNull
   runAction (HiActionChDir path) = withRead (setCurrentDirectory path) $> HiValueNull
   runAction HiActionCwd = withRead (fmap toHiString getCurrentDirectory)
   runAction (HiActionRead path) =

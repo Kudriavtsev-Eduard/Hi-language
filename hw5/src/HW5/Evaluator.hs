@@ -69,23 +69,23 @@ divEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
 divEval [HiValueString s1, HiValueString s2] = return $ HiValueString (T.concat [s1, T.pack "/", s2])
 divEval args = binaryNumEval (\a b -> if b == 0 then throwError HiErrorDivideByZero else return $ HiValueNumber (a / b)) args
 
-toValueBool :: (Monad m) => HiValue -> ExceptT HiError m HiValue
-toValueBool res@(HiValueBool _) = return res
-toValueBool _ = throwError HiErrorInvalidArgument
+andEval :: (HiMonad m) => [HiExpr] -> ExceptT HiError m HiValue
+andEval [first, second] = do
+  fstEvaluated <- eval' first
+  case fstEvaluated of
+    res@(HiValueBool False) -> return res
+    res@HiValueNull -> return res
+    _ -> eval' second
+andEval _ = throwError HiErrorArityMismatch
 
-binaryBoolEval :: (Monad m) => (Bool -> Bool -> Bool) -> [HiValue] -> ExceptT HiError m HiValue
-binaryBoolEval f [HiValueBool a, HiValueBool b] = return $ HiValueBool (f a b)
-binaryBoolEval f [a, b] = do
-  aBool <- toValueBool a
-  bBool <- toValueBool b
-  binaryBoolEval f [aBool, bBool]
-binaryBoolEval _ _ = throwError HiErrorArityMismatch
-
-andEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
-andEval = binaryBoolEval (&&)
-
-orEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
-orEval = binaryBoolEval (||)
+orEval :: (HiMonad m) => [HiExpr] -> ExceptT HiError m HiValue
+orEval [first, second] = do
+  fstEvaluated <- eval' first
+  case fstEvaluated of
+    (HiValueBool False) -> eval' second
+    HiValueNull -> eval' second
+    res -> return res
+orEval _ = throwError HiErrorArityMismatch
 
 unaryEval :: (Monad m) => (HiValue -> ExceptT HiError m HiValue) -> [HiValue] -> ExceptT HiError m HiValue
 unaryEval func [a] = func a
@@ -306,11 +306,17 @@ randEval [HiValueNumber left, HiValueNumber right] = do
 randEval [_, _] = throwError HiErrorInvalidArgument
 randEval _ = throwError HiErrorArityMismatch
 
+echoEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+echoEval [HiValueString str] = return $ HiValueAction (HiActionEcho str)
+echoEval _ = throwError HiErrorArityMismatch
+
 applicationEval :: (HiMonad m) => HiExpr -> [HiExpr] -> ExceptT HiError m HiValue
 applicationEval f xs = do
   f' <- eval' f
   case f' of
     HiValueFunction HiFunIf -> ifEval xs
+    HiValueFunction HiFunAnd -> andEval xs
+    HiValueFunction HiFunOr -> orEval xs
     HiValueFunction op -> do
       xs' <- mapM eval' xs
       ( case op of
@@ -318,8 +324,6 @@ applicationEval f xs = do
           HiFunSub -> subEval
           HiFunMul -> mulEval
           HiFunDiv -> divEval
-          HiFunAnd -> andEval
-          HiFunOr -> orEval
           HiFunNot -> notEval
           HiFunLessThan -> comparisonEval (<)
           HiFunGreaterThan -> comparisonEval (>)
@@ -349,6 +353,7 @@ applicationEval f xs = do
           HiFunChDir -> cdEval
           HiFunParseTime -> parseTimeEval
           HiFunRand -> randEval
+          HiFunEcho -> echoEval
         )
         xs'
     HiValueString s -> do

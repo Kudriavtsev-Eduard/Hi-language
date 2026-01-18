@@ -6,7 +6,6 @@ import Data.Foldable (toList)
 import Data.Maybe (fromMaybe)
 import Data.Ratio
 import Data.Scientific
-import Data.Text (cons, snoc)
 import Data.Word (Word8)
 import HW5.Base
 import Numeric (showHex)
@@ -52,6 +51,7 @@ prettyValue (HiValueFunction f) = pretty $ case f of
   HiFunChDir -> "cd"
   HiFunParseTime -> "parse-time"
   HiFunRand -> "rand"
+  HiFunEcho -> "echo"
 prettyValue (HiValueAction action) = pretty $ case action of
   (HiActionRead path) -> "read(\"" ++ path ++ "\")"
   (HiActionWrite path bts) -> "write(\"" ++ path ++ "\", " ++ showBytes bts ++ ")"
@@ -60,9 +60,10 @@ prettyValue (HiValueAction action) = pretty $ case action of
   (HiActionRand left right) -> "rand(" ++ show left ++ ", " ++ show right ++ ")"
   HiActionCwd -> "cwd"
   HiActionNow -> "now"
+  (HiActionEcho txt) -> "echo(" ++ show txt ++ ")"
 prettyValue (HiValueBool v) = pretty (if v then "true" else "false")
 prettyValue HiValueNull = pretty "null"
-prettyValue (HiValueString text) = pretty (snoc (cons '"' text) '"')
+prettyValue (HiValueString text) = pretty (show text)
 prettyValue (HiValueList s) = list $ map prettyValue (toList s)
 prettyValue (HiValueBytes bts) = pretty $ showBytes bts
 prettyValue (HiValueTime time) = pretty $ show time
