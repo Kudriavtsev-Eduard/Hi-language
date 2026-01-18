@@ -10,7 +10,7 @@ import Data.Functor.Identity (Identity)
 import Data.Text
 import Data.Void
 import Data.Word (Word8)
-import Text.ParserCombinators.ReadP as RP
+import Text.ParserCombinators.ReadP qualified as RP
 import HW5.Base
 import Data.Char(isAlpha, isAlphaNum)
 import Text.Megaparsec hiding (parse)
