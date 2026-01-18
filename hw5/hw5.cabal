@@ -41,6 +41,9 @@ library
       , scientific
       , text
       , containers
+      , bytestring
+      , zlib
+      , serialise
   default-language: Haskell2010
 
 executable hw5-exe

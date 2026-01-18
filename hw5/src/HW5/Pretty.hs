@@ -1,12 +1,15 @@
 module HW5.Pretty (prettyValue) where
 
 import Control.Monad (msum)
+import Data.ByteString (unpack)
 import Data.Foldable (toList)
 import Data.Maybe (fromMaybe)
 import Data.Ratio
 import Data.Scientific
 import Data.Text (cons, snoc)
+import Data.Word (Word8)
 import HW5.Base
+import Numeric (showHex)
 import Prettyprinter
 import Prettyprinter.Render.Terminal
 
@@ -35,10 +38,24 @@ prettyValue (HiValueFunction f) = pretty $ case f of
   HiFunList -> "list"
   HiFunRange -> "range"
   HiFunFold -> "fold"
+  HiFunPackBytes -> "pack-bytes"
+  HiFunUnpackBytes -> "unpack-bytes"
+  HiFunEncodeUtf8 -> "encode-utf8"
+  HiFunDecodeUtf8 -> "decode-utf8"
+  HiFunZip -> "zip"
+  HiFunUnzip -> "unzip"
+  HiFunSerialise -> "serialise"
+  HiFunDeserialise -> "deserialise"
 prettyValue (HiValueBool v) = pretty (if v then "true" else "false")
 prettyValue HiValueNull = pretty "null"
 prettyValue (HiValueString text) = pretty (snoc (cons '"' text) '"')
 prettyValue (HiValueList s) = list $ map prettyValue (toList s)
+prettyValue (HiValueBytes bts) = pretty ("[# " ++ unwords (fmap showWord8 (unpack bts)) ++ " #]")
+
+showWord8 :: Word8 -> String
+showWord8 n =
+  let hex = showHex n ""
+   in if length hex == 1 then '0' : hex else hex
 
 showRational :: Rational -> String
 showRational r = fromMaybe (toFraction r) (msum [toIntString r, toFiniteDecimal r])

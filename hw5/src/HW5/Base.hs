@@ -1,7 +1,12 @@
+{-# LANGUAGE DeriveGeneric #-}
+
 module HW5.Base (HiFun (..), HiValue (..), HiExpr (..), HiError (..)) where
 
+import Codec.Serialise (Serialise)
+import Data.ByteString (ByteString)
+import Data.Sequence (Seq)
 import Data.Text
-import Data.Sequence(Seq)
+import GHC.Generics (Generic)
 
 data HiFun
   = HiFunDiv
@@ -26,7 +31,17 @@ data HiFun
   | HiFunList
   | HiFunRange
   | HiFunFold
-  deriving (Show, Eq, Ord)
+  | HiFunPackBytes
+  | HiFunUnpackBytes
+  | HiFunEncodeUtf8
+  | HiFunDecodeUtf8
+  | HiFunZip
+  | HiFunUnzip
+  | HiFunSerialise
+  | HiFunDeserialise
+  deriving (Show, Eq, Ord, Generic)
+
+instance Serialise HiFun
 
 data HiValue
   = HiValueBool Bool
@@ -35,7 +50,10 @@ data HiValue
   | HiValueNull
   | HiValueString Text
   | HiValueList (Seq HiValue)
-  deriving (Show, Eq, Ord)
+  | HiValueBytes ByteString
+  deriving (Show, Eq, Ord, Generic)
+
+instance Serialise HiValue
 
 data HiExpr
   = HiExprValue HiValue

@@ -4,9 +4,12 @@ module HW5.Parser (parse) where
 
 import Control.Monad.Combinators
 import Control.Monad.Combinators.Expr
+import Data.ByteString qualified as BS
+import Data.Char (digitToInt)
 import Data.Functor.Identity (Identity)
 import Data.Text
 import Data.Void
+import Data.Word (Word8)
 import HW5.Base
 import Text.Megaparsec hiding (parse)
 import Text.Megaparsec.Char
@@ -53,7 +56,15 @@ pHiFun =
       HiFunTrim <$ symbol "trim",
       HiFunList <$ symbol "list",
       HiFunRange <$ symbol "range",
-      HiFunFold <$ symbol "fold"
+      HiFunFold <$ symbol "fold",
+      HiFunPackBytes <$ symbol "pack-bytes",
+      HiFunUnpackBytes <$ symbol "unpack-bytes",
+      HiFunEncodeUtf8 <$ symbol "encode-utf8",
+      HiFunDecodeUtf8 <$ symbol "decode-utf8",
+      HiFunZip <$ symbol "zip",
+      HiFunUnzip <$ symbol "unzip",
+      HiFunSerialise <$ symbol "serialise",
+      HiFunDeserialise <$ symbol "deserialise"
     ]
 
 pHiValueNumber :: Parser HiValue
@@ -71,8 +82,25 @@ pHiValueString = do
   contents <- manyTill L.charLiteral (char '"')
   return $ HiValueString $ pack contents
 
+pAuxHexadecimal :: Parser Word8
+pAuxHexadecimal = do
+  first <- hexDigitChar
+  second <- hexDigitChar
+  return $ fromIntegral (digitToInt first * 16 + digitToInt second)
+
+pHiValueBytes :: Parser HiValue
+pHiValueBytes = fmap (HiValueBytes . BS.pack) (between (symbol "[#") (symbol "#]") (pAuxHexadecimal `endBy` symbol ""))
+
 pHiValue :: Parser HiValue
-pHiValue = choice [try (fmap HiValueFunction pHiFun), try pHiValueBool, try pHiValueNull, try pHiValueNumber, try pHiValueString]
+pHiValue =
+  choice
+    [ try (fmap HiValueFunction pHiFun),
+      try pHiValueBool,
+      try pHiValueNull,
+      try pHiValueNumber,
+      try pHiValueString,
+      try pHiValueBytes
+    ]
 
 pHiValueExpr :: Parser HiExpr
 pHiValueExpr = fmap HiExprValue pHiValue

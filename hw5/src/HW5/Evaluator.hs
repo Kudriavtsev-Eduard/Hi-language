@@ -3,13 +3,20 @@
 
 module HW5.Evaluator (eval) where
 
+import Codec.Compression.Zlib (CompressParams (..), bestCompression, compressWith, decompress, defaultCompressParams)
+import Codec.Serialise (deserialise, serialise)
 import Control.Monad.Except
 import Control.Monad.Identity
+import Data.ByteString qualified as BS
+import Data.ByteString.Lazy (fromStrict, toStrict)
+import Data.Foldable (toList)
 import Data.Maybe (fromMaybe)
 import Data.Ratio
 import Data.Semigroup
 import Data.Sequence
 import Data.Text qualified as T
+import Data.Text.Encoding (decodeUtf8', encodeUtf8)
+import Data.Word (Word8)
 import HW5.Base
 import Prelude hiding (drop, length, lookup, reverse, take)
 
@@ -29,6 +36,7 @@ binaryNumEval f [a, b] = do
 binaryNumEval _ _ = throwError HiErrorArityMismatch
 
 addEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+addEval [HiValueBytes bStr1, HiValueBytes bStr2] = return $ HiValueBytes (BS.append bStr1 bStr2)
 addEval [HiValueList lst1, HiValueList lst2] = return $ HiValueList (lst1 >< lst2)
 addEval [HiValueString s1, HiValueString s2] = return $ HiValueString (T.concat [s1, s2])
 addEval args = binaryNumEval (\a b -> return $ HiValueNumber (a + b)) args
@@ -42,6 +50,9 @@ numToInt num
   | otherwise = throwError HiErrorInvalidArgument
 
 mulEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+mulEval [HiValueBytes bts, HiValueNumber rat] = do
+  n <- numToInt rat
+  return $ HiValueBytes (stimes n bts)
 mulEval [HiValueList lst, HiValueNumber rat] = do
   n <- numToInt rat
   return $ HiValueList (stimes n lst)
@@ -161,6 +172,22 @@ sliceListEval s [HiValueNumber rat] = do
 sliceListEval _ [_] = throwError HiErrorInvalidArgument
 sliceListEval _ _ = throwError HiErrorArityMismatch
 
+extractSeq :: (Monad m) => HiValue -> ExceptT HiError m (Seq HiValue)
+extractSeq (HiValueList lst) = return lst
+extractSeq _ = throwError HiErrorInvalidArgument
+
+sliceBytesEval :: (Monad m) => HiValue -> [HiValue] -> ExceptT HiError m HiValue
+sliceBytesEval bStr [left, right] = do
+  unpacked <- unpackBytesEval [bStr]
+  extracted <- extractSeq unpacked
+  sliced <- sliceListEval extracted [left, right]
+  packBytesEval [sliced]
+sliceBytesEval bStr [ind] = do
+  unpacked <- unpackBytesEval [bStr]
+  extracted <- extractSeq unpacked
+  sliceListEval extracted [ind]
+sliceBytesEval _ _ = throwError HiErrorArityMismatch
+
 listEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
 listEval args = return $ HiValueList $ fromList args
 
@@ -189,6 +216,55 @@ foldEval [HiValueFunction HiFunIf, _] = throwError HiErrorInvalidArgument
 foldEval [HiValueFunction f, HiValueList (first :<| rest)] = foldEval' f first rest
 foldEval [_, _] = throwError HiErrorInvalidArgument
 foldEval _ = throwError HiErrorArityMismatch
+
+numToWord8 :: (Monad m) => HiValue -> ExceptT HiError m Word8
+numToWord8 (HiValueNumber num) = do
+  n <- numToInt num
+  if n > 255 || n < 0 then throwError HiErrorInvalidArgument else return $ fromIntegral n
+numToWord8 _ = throwError HiErrorInvalidArgument
+
+packBytesEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+packBytesEval [HiValueList lst] = do
+  converted <- mapM numToWord8 lst
+  return $ HiValueBytes $ BS.pack (toList converted)
+packBytesEval [_] = throwError HiErrorInvalidArgument
+packBytesEval _ = throwError HiErrorArityMismatch
+
+unpackBytesEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+unpackBytesEval [HiValueBytes bStr] = return $ HiValueList $ fmap (HiValueNumber . toRational) (fromList $ BS.unpack bStr)
+unpackBytesEval [_] = throwError HiErrorInvalidArgument
+unpackBytesEval _ = throwError HiErrorArityMismatch
+
+encodeUtf8Eval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+encodeUtf8Eval [HiValueString str] = return $ HiValueBytes (encodeUtf8 str)
+encodeUtf8Eval [_] = throwError HiErrorInvalidArgument
+encodeUtf8Eval _ = throwError HiErrorArityMismatch
+
+decodeUtf8Eval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+decodeUtf8Eval [HiValueBytes bStr] = case decodeUtf8' bStr of
+  Right txt -> return $ HiValueString txt
+  Left _ -> return HiValueNull
+decodeUtf8Eval [_] = throwError HiErrorInvalidArgument
+decodeUtf8Eval _ = throwError HiErrorArityMismatch
+
+zipEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+zipEval [HiValueBytes bStr] = return $ HiValueBytes $ toStrict (compressWith defaultCompressParams {compressLevel = bestCompression} (fromStrict bStr))
+zipEval [_] = throwError HiErrorInvalidArgument
+zipEval _ = throwError HiErrorArityMismatch
+
+unzipEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+unzipEval [HiValueBytes bStr] = return $ HiValueBytes $ toStrict (decompress (fromStrict bStr))
+unzipEval [_] = throwError HiErrorInvalidArgument
+unzipEval _ = throwError HiErrorArityMismatch
+
+serialiseEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+serialiseEval [value] = return $ HiValueBytes $ toStrict (serialise value)
+serialiseEval _ = throwError HiErrorArityMismatch
+
+deserialiseEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+deserialiseEval [HiValueBytes bStr] = return $ deserialise (fromStrict bStr)
+deserialiseEval [_] = throwError HiErrorInvalidArgument
+deserialiseEval _ = throwError HiErrorArityMismatch
 
 eval' :: (Monad m) => HiExpr -> ExceptT HiError m HiValue
 eval' (HiExprValue v) = return v
@@ -220,6 +296,14 @@ eval' (HiExprApply f xs) = do
           HiFunList -> listEval
           HiFunRange -> rangeEval
           HiFunFold -> foldEval
+          HiFunPackBytes -> packBytesEval
+          HiFunUnpackBytes -> unpackBytesEval
+          HiFunEncodeUtf8 -> encodeUtf8Eval
+          HiFunDecodeUtf8 -> decodeUtf8Eval
+          HiFunZip -> zipEval
+          HiFunUnzip -> unzipEval
+          HiFunSerialise -> serialiseEval
+          HiFunDeserialise -> deserialiseEval
         )
         xs'
     HiValueString s -> do
@@ -228,4 +312,7 @@ eval' (HiExprApply f xs) = do
     HiValueList lst -> do
       xs' <- mapM eval' xs
       sliceListEval lst xs'
+    bts@(HiValueBytes _) -> do
+      xs' <- mapM eval' xs
+      sliceBytesEval bts xs'
     _ -> throwError HiErrorInvalidFunction
