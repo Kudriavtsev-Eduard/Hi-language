@@ -4,6 +4,7 @@ module HW5.Base (HiFun (..), HiValue (..), HiExpr (..), HiError (..), HiAction (
 
 import Codec.Serialise (Serialise)
 import Data.ByteString (ByteString)
+import Data.Map
 import Data.Sequence (Seq)
 import Data.Text
 import Data.Time.Clock (UTCTime)
@@ -47,6 +48,10 @@ data HiFun
   | HiFunParseTime
   | HiFunRand
   | HiFunEcho
+  | HiFunCount
+  | HiFunKeys
+  | HiFunValues
+  | HiFunInvert
   deriving (Show, Eq, Ord, Generic)
 
 instance Serialise HiFun
@@ -61,6 +66,7 @@ data HiValue
   | HiValueBytes ByteString
   | HiValueAction HiAction
   | HiValueTime UTCTime
+  | HiValueDict (Map HiValue HiValue)
   deriving (Show, Eq, Ord, Generic)
 
 instance Serialise HiValue
@@ -69,6 +75,7 @@ data HiExpr
   = HiExprValue HiValue
   | HiExprApply HiExpr [HiExpr]
   | HiExprRun HiExpr
+  | HiExprDict [(HiExpr, HiExpr)]
   deriving (Show)
 
 data HiError

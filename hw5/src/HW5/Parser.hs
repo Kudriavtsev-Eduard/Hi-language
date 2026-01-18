@@ -72,7 +72,11 @@ pHiFun =
         HiFunChDir <$ symbol "cd",
         HiFunParseTime <$ symbol "parse-time",
         HiFunRand <$ symbol "rand",
-        HiFunEcho <$ symbol "echo"
+        HiFunEcho <$ symbol "echo",
+        HiFunCount <$ symbol "count",
+        HiFunKeys <$ symbol "keys",
+        HiFunValues <$ symbol "values",
+        HiFunInvert <$ symbol "invert"
       ]
 
 pHiValueNumber :: Parser HiValue
@@ -125,7 +129,7 @@ pHiValueExpr = fmap HiExprValue pHiValue
 pSequential :: Parser HiExpr
 pSequential = do
   _ <- pSpace
-  f <- choice [try pHiValueExpr, pListExpr]
+  f <- choice [try pHiValueExpr, try pListExpr, pDictExpr]
   more f
 
 pApply :: HiExpr -> Parser HiExpr
@@ -138,10 +142,16 @@ pRun expr = do
   _ <- symbol "!"
   return $ HiExprRun expr
 
+pDotApply :: HiExpr -> Parser HiExpr
+pDotApply expr = do
+  _ <- symbol "."
+  identifier <- ((:) <$> letterChar <*> many alphaNumChar) `sepBy1` char '-'
+  return $ HiExprApply expr [HiExprValue (HiValueString $ intercalate (pack "-") (fmap pack identifier))]
+
 more :: HiExpr -> Parser HiExpr
 more expr = do
   _ <- pSpace
-  resultMaybe <- optional $ choice [try (pApply expr), try (pRun expr)]
+  resultMaybe <- optional $ choice [try (pApply expr), try (pRun expr), try (pDotApply expr)]
   case resultMaybe of
     Just result -> more result
     Nothing -> return expr
@@ -155,8 +165,18 @@ pListExpr =
     (HiExprApply (HiExprValue (HiValueFunction HiFunList)))
     (between (symbol "[") (symbol "]") (pExpr `sepBy` symbol ","))
 
+pItem :: Parser (HiExpr, HiExpr)
+pItem = do
+  key <- pExpr
+  _ <- symbol ":"
+  value <- pExpr
+  return (key, value)
+
+pDictExpr :: Parser HiExpr
+pDictExpr = fmap HiExprDict (between (symbol "{") (symbol "}") (pItem `sepBy` symbol ","))
+
 pExpr :: Parser HiExpr
-pExpr = makeExprParser (choice (fmap try [pSequential, pBracketedExpr, pListExpr])) table
+pExpr = makeExprParser (choice (fmap try [pSequential, pBracketedExpr, pListExpr, pDictExpr])) table
 
 binary :: String -> HiFun -> ParsecT Void String Identity (HiExpr -> HiExpr -> HiExpr)
 binary name f =

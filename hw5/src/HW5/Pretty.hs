@@ -1,8 +1,12 @@
+{-# LANGUAGE ImportQualifiedPost #-}
+
 module HW5.Pretty (prettyValue) where
 
 import Control.Monad (msum)
 import Data.ByteString (ByteString, unpack)
-import Data.Foldable (toList)
+import Data.Foldable qualified as FD
+import Data.List (intercalate)
+import Data.Map qualified as M
 import Data.Maybe (fromMaybe)
 import Data.Ratio
 import Data.Scientific
@@ -52,6 +56,10 @@ prettyValue (HiValueFunction f) = pretty $ case f of
   HiFunParseTime -> "parse-time"
   HiFunRand -> "rand"
   HiFunEcho -> "echo"
+  HiFunCount -> "count"
+  HiFunKeys -> "keys"
+  HiFunValues -> "values"
+  HiFunInvert -> "invert"
 prettyValue (HiValueAction action) = pretty $ case action of
   (HiActionRead path) -> "read(\"" ++ path ++ "\")"
   (HiActionWrite path bts) -> "write(\"" ++ path ++ "\", " ++ showBytes bts ++ ")"
@@ -64,9 +72,12 @@ prettyValue (HiValueAction action) = pretty $ case action of
 prettyValue (HiValueBool v) = pretty (if v then "true" else "false")
 prettyValue HiValueNull = pretty "null"
 prettyValue (HiValueString text) = pretty (show text)
-prettyValue (HiValueList s) = list $ map prettyValue (toList s)
+prettyValue (HiValueList s) = list $ map prettyValue (FD.toList s)
 prettyValue (HiValueBytes bts) = pretty $ showBytes bts
 prettyValue (HiValueTime time) = pretty $ show time
+prettyValue (HiValueDict m) =
+  pretty $
+    "{ " ++ intercalate ", " (fmap (\(key, v) -> show (prettyValue key) ++ ": " ++ show (prettyValue v)) (M.toList m)) ++ " }"
 
 showBytes :: ByteString -> String
 showBytes bts = "[# " ++ unwords (fmap showWord8 (unpack bts)) ++ " #]"

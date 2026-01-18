@@ -10,6 +10,8 @@ import Control.Monad.Trans.Class (lift)
 import Data.ByteString qualified as BS
 import Data.ByteString.Lazy (fromStrict, toStrict)
 import Data.Foldable (toList)
+import Data.Map qualified as M
+import Data.Map.Utils (flipM)
 import Data.Maybe (fromMaybe)
 import Data.Ratio
 import Data.Semigroup
@@ -310,6 +312,34 @@ echoEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
 echoEval [HiValueString str] = return $ HiValueAction (HiActionEcho str)
 echoEval _ = throwError HiErrorArityMismatch
 
+mapOpEval :: (Monad m) => (M.Map HiValue HiValue -> ExceptT HiError m HiValue) -> [HiValue] -> ExceptT HiError m HiValue
+mapOpEval f [HiValueDict m] = f m
+mapOpEval _ [_] = throwError HiErrorInvalidArgument
+mapOpEval _ _ = throwError HiErrorArityMismatch
+
+keysEval' :: (Monad m) => M.Map HiValue HiValue -> ExceptT HiError m HiValue
+keysEval' m = return $ HiValueList (fromList $ M.keys m)
+
+valuesEval' :: (Monad m) => M.Map HiValue HiValue -> ExceptT HiError m HiValue
+valuesEval' m = return $ HiValueList (fromList $ M.elems m)
+
+countEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+countEval [HiValueString str] =
+  return $
+    HiValueDict $
+      fmap HiValueNumber (foldl (\m c -> M.insertWith (+) (HiValueString $ T.pack [c]) 1 m) M.empty (T.unpack str))
+countEval [_] = throwError HiErrorInvalidArgument
+countEval _ = throwError HiErrorArityMismatch
+
+invertEval' :: (Monad m) => M.Map HiValue HiValue -> ExceptT HiError m HiValue
+invertEval' m = return $ HiValueDict $ fmap (HiValueList . fromList) (flipM m)
+
+dictEval :: (Monad m) => M.Map HiValue HiValue -> [HiValue] -> ExceptT HiError m HiValue
+dictEval m [value] = case M.lookup value m of
+  Just res -> return res
+  Nothing -> throwError HiErrorInvalidArgument
+dictEval _ _ = throwError HiErrorArityMismatch
+
 applicationEval :: (HiMonad m) => HiExpr -> [HiExpr] -> ExceptT HiError m HiValue
 applicationEval f xs = do
   f' <- eval' f
@@ -354,6 +384,10 @@ applicationEval f xs = do
           HiFunParseTime -> parseTimeEval
           HiFunRand -> randEval
           HiFunEcho -> echoEval
+          HiFunKeys -> mapOpEval keysEval'
+          HiFunValues -> mapOpEval valuesEval'
+          HiFunCount -> countEval
+          HiFunInvert -> mapOpEval invertEval'
         )
         xs'
     HiValueString s -> do
@@ -365,11 +399,23 @@ applicationEval f xs = do
     bts@(HiValueBytes _) -> do
       xs' <- mapM eval' xs
       sliceBytesEval bts xs'
+    HiValueDict m -> do
+      xs' <- mapM eval' xs
+      dictEval m xs'
     _ -> throwError HiErrorInvalidFunction
+
+evalTuple :: (HiMonad m) => (HiExpr, HiExpr) -> ExceptT HiError m (HiValue, HiValue)
+evalTuple (expr1, expr2) = do
+  first <- eval' expr1
+  second <- eval' expr2
+  return (first, second)
 
 eval' :: (HiMonad m) => HiExpr -> ExceptT HiError m HiValue
 eval' (HiExprValue v) = return v
 eval' (HiExprApply f xs) = applicationEval f xs
+eval' (HiExprDict exprs) = do
+  evaluated <- mapM evalTuple exprs
+  return $ HiValueDict $ M.fromList evaluated
 eval' (HiExprRun expr) = do
   evaluated <- eval' expr
   case evaluated of

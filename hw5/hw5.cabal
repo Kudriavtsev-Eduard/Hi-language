@@ -49,6 +49,7 @@ library
       , directory
       , time
       , random
+      , MissingH
   default-language: Haskell2010
 
 executable hw5-exe
