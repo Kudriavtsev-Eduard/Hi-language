@@ -10,7 +10,9 @@ import Data.Functor.Identity (Identity)
 import Data.Text
 import Data.Void
 import Data.Word (Word8)
+import Text.ParserCombinators.ReadP as RP
 import HW5.Base
+import Data.Char(isAlpha, isAlphaNum)
 import Text.Megaparsec hiding (parse)
 import Text.Megaparsec.Char
 import Text.Megaparsec.Char.Lexer qualified as L
@@ -144,8 +146,8 @@ pRun expr = do
 
 pDotApply :: HiExpr -> Parser HiExpr
 pDotApply expr = do
-  _ <- char '.'
-  identifier <- ((:) <$> letterChar <*> many alphaNumChar) `sepBy1` char '-'
+  _ <- RP.char '.'
+  identifier <- ((:) <$> RP.satisfy isAlpha <*> many (RP.satisfy isAlphaNum)) `RP.sepBy1` RP.char '-'
   return $ HiExprApply expr [HiExprValue (HiValueString $ intercalate (pack "-") (fmap pack identifier))]
 
 more :: HiExpr -> Parser HiExpr
