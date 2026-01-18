@@ -1,7 +1,7 @@
 module HW5.Pretty (prettyValue) where
 
 import Control.Monad (msum)
-import Data.ByteString (unpack)
+import Data.ByteString (ByteString, unpack)
 import Data.Foldable (toList)
 import Data.Maybe (fromMaybe)
 import Data.Ratio
@@ -46,11 +46,24 @@ prettyValue (HiValueFunction f) = pretty $ case f of
   HiFunUnzip -> "unzip"
   HiFunSerialise -> "serialise"
   HiFunDeserialise -> "deserialise"
+  HiFunRead -> "read"
+  HiFunWrite -> "write"
+  HiFunMkDir -> "mkdir"
+  HiFunChDir -> "cd"
 prettyValue (HiValueBool v) = pretty (if v then "true" else "false")
 prettyValue HiValueNull = pretty "null"
 prettyValue (HiValueString text) = pretty (snoc (cons '"' text) '"')
 prettyValue (HiValueList s) = list $ map prettyValue (toList s)
-prettyValue (HiValueBytes bts) = pretty ("[# " ++ unwords (fmap showWord8 (unpack bts)) ++ " #]")
+prettyValue (HiValueBytes bts) = pretty $ showBytes bts
+prettyValue (HiValueAction action) = pretty $ case action of
+  (HiActionRead path) -> "read(\"" ++ path ++ "\")"
+  (HiActionWrite path bts) -> "write(\"" ++ path ++ "\", " ++ showBytes bts ++ ")"
+  (HiActionMkDir path) -> "mkdir(\"" ++ path ++ "\")"
+  (HiActionChDir path) -> "cd(\"" ++ path ++ "\")"
+  HiActionCwd -> "cwd"
+
+showBytes :: ByteString -> String
+showBytes bts = "[# " ++ unwords (fmap showWord8 (unpack bts)) ++ " #]"
 
 showWord8 :: Word8 -> String
 showWord8 n =

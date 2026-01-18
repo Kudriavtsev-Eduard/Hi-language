@@ -32,40 +32,45 @@ pLexeme = L.lexeme pSpace
 symbol :: String -> Parser String
 symbol = L.symbol pSpace
 
-pHiFun :: Parser HiFun
+pHiFun :: Parser HiValue
 pHiFun =
-  choice
-    [ HiFunDiv <$ symbol "div",
-      HiFunMul <$ symbol "mul",
-      HiFunAdd <$ symbol "add",
-      HiFunSub <$ symbol "sub",
-      HiFunAnd <$ symbol "and",
-      HiFunOr <$ symbol "or",
-      HiFunLessThan <$ symbol "less-than",
-      HiFunGreaterThan <$ symbol "greater-than",
-      HiFunEquals <$ symbol "equals",
-      HiFunNotLessThan <$ symbol "not-less-than",
-      HiFunNotGreaterThan <$ symbol "not-greater-than",
-      HiFunNotEquals <$ symbol "not-equals",
-      HiFunNot <$ symbol "not",
-      HiFunIf <$ symbol "if",
-      HiFunLength <$ symbol "length",
-      HiFunToUpper <$ symbol "to-upper",
-      HiFunToLower <$ symbol "to-lower",
-      HiFunReverse <$ symbol "reverse",
-      HiFunTrim <$ symbol "trim",
-      HiFunList <$ symbol "list",
-      HiFunRange <$ symbol "range",
-      HiFunFold <$ symbol "fold",
-      HiFunPackBytes <$ symbol "pack-bytes",
-      HiFunUnpackBytes <$ symbol "unpack-bytes",
-      HiFunEncodeUtf8 <$ symbol "encode-utf8",
-      HiFunDecodeUtf8 <$ symbol "decode-utf8",
-      HiFunZip <$ symbol "zip",
-      HiFunUnzip <$ symbol "unzip",
-      HiFunSerialise <$ symbol "serialise",
-      HiFunDeserialise <$ symbol "deserialise"
-    ]
+  HiValueFunction
+    <$> choice
+      [ HiFunDiv <$ symbol "div",
+        HiFunMul <$ symbol "mul",
+        HiFunAdd <$ symbol "add",
+        HiFunSub <$ symbol "sub",
+        HiFunAnd <$ symbol "and",
+        HiFunOr <$ symbol "or",
+        HiFunLessThan <$ symbol "less-than",
+        HiFunGreaterThan <$ symbol "greater-than",
+        HiFunEquals <$ symbol "equals",
+        HiFunNotLessThan <$ symbol "not-less-than",
+        HiFunNotGreaterThan <$ symbol "not-greater-than",
+        HiFunNotEquals <$ symbol "not-equals",
+        HiFunNot <$ symbol "not",
+        HiFunIf <$ symbol "if",
+        HiFunLength <$ symbol "length",
+        HiFunToUpper <$ symbol "to-upper",
+        HiFunToLower <$ symbol "to-lower",
+        HiFunReverse <$ symbol "reverse",
+        HiFunTrim <$ symbol "trim",
+        HiFunList <$ symbol "list",
+        HiFunRange <$ symbol "range",
+        HiFunFold <$ symbol "fold",
+        HiFunPackBytes <$ symbol "pack-bytes",
+        HiFunUnpackBytes <$ symbol "unpack-bytes",
+        HiFunEncodeUtf8 <$ symbol "encode-utf8",
+        HiFunDecodeUtf8 <$ symbol "decode-utf8",
+        HiFunZip <$ symbol "zip",
+        HiFunUnzip <$ symbol "unzip",
+        HiFunSerialise <$ symbol "serialise",
+        HiFunDeserialise <$ symbol "deserialise",
+        HiFunRead <$ symbol "read",
+        HiFunWrite <$ symbol "write",
+        HiFunMkDir <$ symbol "mkdir",
+        HiFunChDir <$ symbol "cd"
+      ]
 
 pHiValueNumber :: Parser HiValue
 pHiValueNumber = fmap (HiValueNumber . toRational) (L.signed pSpace (pLexeme L.scientific))
@@ -91,10 +96,15 @@ pAuxHexadecimal = do
 pHiValueBytes :: Parser HiValue
 pHiValueBytes = fmap (HiValueBytes . BS.pack) (between (symbol "[#") (symbol "#]") (pAuxHexadecimal `endBy` symbol ""))
 
+pHiAction :: Parser HiValue
+pHiAction =
+  HiValueAction <$> choice [HiActionCwd <$ symbol "cwd"]
+
 pHiValue :: Parser HiValue
 pHiValue =
   choice
-    [ try (fmap HiValueFunction pHiFun),
+    [ try pHiFun,
+      try pHiAction,
       try pHiValueBool,
       try pHiValueNull,
       try pHiValueNumber,
@@ -105,18 +115,28 @@ pHiValue =
 pHiValueExpr :: Parser HiExpr
 pHiValueExpr = fmap HiExprValue pHiValue
 
-pApply :: Parser HiExpr
-pApply = do
+pSequential :: Parser HiExpr
+pSequential = do
   _ <- pSpace
   f <- choice [try pHiValueExpr, pListExpr]
   more f
 
+pApply :: HiExpr -> Parser HiExpr
+pApply expr = do
+  args <- between (symbol "(") (symbol ")") (pExpr `sepBy` symbol ",")
+  return $ HiExprApply expr args
+
+pRun :: HiExpr -> Parser HiExpr
+pRun expr = do
+  _ <- symbol "!"
+  return $ HiExprRun expr
+
 more :: HiExpr -> Parser HiExpr
 more expr = do
   _ <- pSpace
-  args <- optional $ try (between (symbol "(") (symbol ")") (pExpr `sepBy` symbol ","))
-  case args of
-    Just exprs -> more (HiExprApply expr exprs)
+  resultMaybe <- optional $ choice [try (pApply expr), try (pRun expr)]
+  case resultMaybe of
+    Just result -> more result
     Nothing -> return expr
 
 pBracketedExpr :: Parser HiExpr
@@ -129,7 +149,7 @@ pListExpr =
     (between (symbol "[") (symbol "]") (pExpr `sepBy` symbol ","))
 
 pExpr :: Parser HiExpr
-pExpr = makeExprParser (choice (fmap try [pApply, pBracketedExpr, pListExpr])) table
+pExpr = makeExprParser (choice (fmap try [pSequential, pBracketedExpr, pListExpr])) table
 
 binary :: String -> HiFun -> ParsecT Void String Identity (HiExpr -> HiExpr -> HiExpr)
 binary name f =

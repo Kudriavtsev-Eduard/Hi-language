@@ -25,6 +25,7 @@ library
       HW5.Evaluator
       HW5.Parser
       HW5.Pretty
+      HW5.Action
   other-modules:
       Paths_hw5
   hs-source-dirs:
@@ -44,6 +45,8 @@ library
       , bytestring
       , zlib
       , serialise
+      , transformers
+      , directory
   default-language: Haskell2010
 
 executable hw5-exe
@@ -57,10 +60,10 @@ executable hw5-exe
       base >=4.7 && <5
     , hw5
     , megaparsec
-    , parser-combinators
     , prettyprinter
     , prettyprinter-ansi-terminal
     , haskeline
+    , containers
   default-language: Haskell2010
 
 test-suite hw5-test

@@ -1,6 +1,6 @@
 {-# LANGUAGE DeriveGeneric #-}
 
-module HW5.Base (HiFun (..), HiValue (..), HiExpr (..), HiError (..)) where
+module HW5.Base (HiFun (..), HiValue (..), HiExpr (..), HiError (..), HiAction (..), HiMonad (..)) where
 
 import Codec.Serialise (Serialise)
 import Data.ByteString (ByteString)
@@ -39,6 +39,10 @@ data HiFun
   | HiFunUnzip
   | HiFunSerialise
   | HiFunDeserialise
+  | HiFunRead
+  | HiFunWrite
+  | HiFunMkDir
+  | HiFunChDir
   deriving (Show, Eq, Ord, Generic)
 
 instance Serialise HiFun
@@ -51,6 +55,7 @@ data HiValue
   | HiValueString Text
   | HiValueList (Seq HiValue)
   | HiValueBytes ByteString
+  | HiValueAction HiAction
   deriving (Show, Eq, Ord, Generic)
 
 instance Serialise HiValue
@@ -58,6 +63,7 @@ instance Serialise HiValue
 data HiExpr
   = HiExprValue HiValue
   | HiExprApply HiExpr [HiExpr]
+  | HiExprRun HiExpr
   deriving (Show)
 
 data HiError
@@ -66,3 +72,16 @@ data HiError
   | HiErrorArityMismatch
   | HiErrorDivideByZero
   deriving (Show)
+
+data HiAction
+  = HiActionRead FilePath
+  | HiActionWrite FilePath ByteString
+  | HiActionMkDir FilePath
+  | HiActionChDir FilePath
+  | HiActionCwd
+  deriving (Show, Eq, Ord, Generic)
+
+instance Serialise HiAction
+
+class (Monad m) => HiMonad m where
+  runAction :: HiAction -> m HiValue

@@ -6,7 +6,7 @@ module HW5.Evaluator (eval) where
 import Codec.Compression.Zlib (CompressParams (..), bestCompression, compressWith, decompress, defaultCompressParams)
 import Codec.Serialise (deserialise, serialise)
 import Control.Monad.Except
-import Control.Monad.Identity
+import Control.Monad.Trans.Class (lift)
 import Data.ByteString qualified as BS
 import Data.ByteString.Lazy (fromStrict, toStrict)
 import Data.Foldable (toList)
@@ -20,8 +20,8 @@ import Data.Word (Word8)
 import HW5.Base
 import Prelude hiding (drop, length, lookup, reverse, take)
 
-eval :: (Monad m) => HiExpr -> m (Either HiError HiValue)
-eval = return . runIdentity . runExceptT . eval'
+eval :: (HiMonad m) => HiExpr -> m (Either HiError HiValue)
+eval = runExceptT . eval'
 
 toValueNumber :: (Monad m) => HiValue -> ExceptT HiError m HiValue
 toValueNumber num@(HiValueNumber _) = return num
@@ -99,7 +99,7 @@ comparisonEval :: (Monad m) => (HiValue -> HiValue -> Bool) -> [HiValue] -> Exce
 comparisonEval comparator [a, b] = return $ HiValueBool (comparator a b)
 comparisonEval _ _ = throwError HiErrorArityMismatch
 
-ifEval :: (Monad m) => [HiExpr] -> ExceptT HiError m HiValue
+ifEval :: (HiMonad m) => [HiExpr] -> ExceptT HiError m HiValue
 ifEval [cond, first, second] = do
   evaluated <- eval' cond
   case evaluated of
@@ -204,13 +204,13 @@ rangeEval' cur@(_ :|> lst) end
   | otherwise = cur
 rangeEval' _ end = end <| Empty
 
-foldEval' :: (Monad m) => HiFun -> HiValue -> Seq HiValue -> ExceptT HiError m HiValue
+foldEval' :: (HiMonad m) => HiFun -> HiValue -> Seq HiValue -> ExceptT HiError m HiValue
 foldEval' _ acc Empty = return acc
 foldEval' f acc (cur :<| rest) = do
-  evaluated <- eval' (HiExprApply (HiExprValue (HiValueFunction f)) [HiExprValue acc, HiExprValue cur])
+  evaluated <- applicationEval (HiExprValue (HiValueFunction f)) [HiExprValue acc, HiExprValue cur]
   foldEval' f evaluated rest
 
-foldEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+foldEval :: (HiMonad m) => [HiValue] -> ExceptT HiError m HiValue
 foldEval [HiValueFunction HiFunNot, _] = throwError HiErrorInvalidArgument
 foldEval [HiValueFunction HiFunIf, _] = throwError HiErrorInvalidArgument
 foldEval [HiValueFunction f, HiValueList (first :<| rest)] = foldEval' f first rest
@@ -266,9 +266,31 @@ deserialiseEval [HiValueBytes bStr] = return $ deserialise (fromStrict bStr)
 deserialiseEval [_] = throwError HiErrorInvalidArgument
 deserialiseEval _ = throwError HiErrorArityMismatch
 
-eval' :: (Monad m) => HiExpr -> ExceptT HiError m HiValue
-eval' (HiExprValue v) = return v
-eval' (HiExprApply f xs) = do
+readEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+readEval [HiValueString path] = return $ HiValueAction (HiActionRead (T.unpack path))
+readEval [_] = throwError HiErrorInvalidArgument
+readEval _ = throwError HiErrorArityMismatch
+
+writeEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+writeEval [HiValueString path, HiValueString txt] =
+  return $
+    HiValueAction
+      (HiActionWrite (T.unpack path) (encodeUtf8 txt))
+writeEval [_, _] = throwError HiErrorInvalidArgument
+writeEval _ = throwError HiErrorArityMismatch
+
+mkdirEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+mkdirEval [HiValueString name] = return $ HiValueAction (HiActionMkDir (T.unpack name))
+mkdirEval [_] = throwError HiErrorInvalidArgument
+mkdirEval _ = throwError HiErrorArityMismatch
+
+cdEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
+cdEval [HiValueString name] = return $ HiValueAction (HiActionChDir (T.unpack name))
+cdEval [_] = throwError HiErrorInvalidArgument
+cdEval _ = throwError HiErrorArityMismatch
+
+applicationEval :: (HiMonad m) => HiExpr -> [HiExpr] -> ExceptT HiError m HiValue
+applicationEval f xs = do
   f' <- eval' f
   case f' of
     HiValueFunction HiFunIf -> ifEval xs
@@ -304,6 +326,10 @@ eval' (HiExprApply f xs) = do
           HiFunUnzip -> unzipEval
           HiFunSerialise -> serialiseEval
           HiFunDeserialise -> deserialiseEval
+          HiFunRead -> readEval
+          HiFunWrite -> writeEval
+          HiFunMkDir -> mkdirEval
+          HiFunChDir -> cdEval
         )
         xs'
     HiValueString s -> do
@@ -316,3 +342,12 @@ eval' (HiExprApply f xs) = do
       xs' <- mapM eval' xs
       sliceBytesEval bts xs'
     _ -> throwError HiErrorInvalidFunction
+
+eval' :: (HiMonad m) => HiExpr -> ExceptT HiError m HiValue
+eval' (HiExprValue v) = return v
+eval' (HiExprApply f xs) = applicationEval f xs
+eval' (HiExprRun expr) = do
+  evaluated <- eval' expr
+  case evaluated of
+    (HiValueAction action) -> lift (runAction action)
+    _ -> throwError HiErrorInvalidArgument
