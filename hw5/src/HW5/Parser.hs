@@ -5,7 +5,7 @@ module HW5.Parser (parse) where
 import Control.Monad.Combinators
 import Control.Monad.Combinators.Expr
 import Data.ByteString qualified as BS
-import Data.Char (digitToInt)
+import Data.Char (digitToInt, isAlpha, isAlphaNum)
 import Data.Functor.Identity (Identity)
 import Data.Text
 import Data.Void
@@ -142,7 +142,7 @@ pRun expr = do
 pDotApply :: HiExpr -> Parser HiExpr
 pDotApply expr = do
   _ <- char '.'
-  identifier <- ((:) <$> letterChar <*> many alphaNumChar) `sepBy1` char '-'
+  identifier <- ((:) <$> (satisfy isAlpha) <*> many (satisfy isAlphaNum)) `sepBy1` char '-'
   return $ HiExprApply expr [HiExprValue (HiValueString $ intercalate (pack "-") (fmap pack identifier))]
 
 more :: HiExpr -> Parser HiExpr
