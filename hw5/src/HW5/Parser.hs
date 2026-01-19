@@ -21,10 +21,7 @@ parse = runParser (pExpr <* eof) ""
 type Parser = Parsec Void String
 
 pSpace :: Parser ()
-pSpace = L.space space1 lineComment blockComment
-  where
-    lineComment = L.skipLineComment "//"
-    blockComment = L.skipBlockComment "/*" "*/"
+pSpace = space
 
 pLexeme :: Parser a -> Parser a
 pLexeme = L.lexeme pSpace
