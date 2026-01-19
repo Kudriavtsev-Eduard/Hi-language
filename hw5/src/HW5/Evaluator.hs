@@ -122,10 +122,12 @@ stringToStringEval f = stringOpEval (HiValueString . f)
 
 lengthEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
 lengthEval [HiValueList lst] = return $ (HiValueNumber . toRational . length) lst
+lengthEval [HiValueBytes lst] = return $ (HiValueNumber . toRational . BS.length) lst
 lengthEval a = stringOpEval (HiValueNumber . toRational . T.length) a
 
 reverseEval :: (Monad m) => [HiValue] -> ExceptT HiError m HiValue
 reverseEval [HiValueList lst] = return $ HiValueList $ reverse lst
+reverseEval [HiValueBytes lst] = return $ HiValueBytes $ BS.reverse lst
 reverseEval a = stringToStringEval T.reverse a
 
 toSliceIndex :: Int -> Int -> Int
@@ -344,7 +346,7 @@ invertEval' m =
 dictEval :: (Monad m) => M.Map HiValue HiValue -> [HiValue] -> ExceptT HiError m HiValue
 dictEval m [value] = case M.lookup value m of
   Just res -> return res
-  Nothing -> throwError HiErrorInvalidArgument
+  Nothing -> return HiValueNull
 dictEval _ _ = throwError HiErrorArityMismatch
 
 applicationEval :: (HiMonad m) => HiExpr -> [HiExpr] -> ExceptT HiError m HiValue
