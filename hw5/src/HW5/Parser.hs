@@ -126,7 +126,7 @@ pHiValueExpr = fmap HiExprValue pHiValue
 pSequential :: Parser HiExpr
 pSequential = do
   _ <- pSpace
-  f <- choice [try pHiValueExpr, try pListExpr, pDictExpr]
+  f <- choice [try pHiValueExpr, try pListExpr, try pDictExpr, try pBracketedExpr]
   more f
 
 pApply :: HiExpr -> Parser HiExpr
@@ -142,7 +142,7 @@ pRun expr = do
 pDotApply :: HiExpr -> Parser HiExpr
 pDotApply expr = do
   _ <- char '.'
-  identifier <- ((:) <$> (satisfy isAlpha) <*> many (satisfy isAlphaNum)) `sepBy1` char '-'
+  identifier <- ((:) <$> satisfy isAlpha <*> many (satisfy isAlphaNum)) `sepBy1` char '-'
   return $ HiExprApply expr [HiExprValue (HiValueString $ intercalate (pack "-") (fmap pack identifier))]
 
 more :: HiExpr -> Parser HiExpr
