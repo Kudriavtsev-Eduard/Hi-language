@@ -173,7 +173,7 @@ pDictExpr :: Parser HiExpr
 pDictExpr = fmap HiExprDict (between (symbol "{") (symbol "}") (pItem `sepBy` symbol ","))
 
 pExpr :: Parser HiExpr
-pExpr = makeExprParser (choice (fmap try [pSequential, pBracketedExpr, pListExpr, pDictExpr])) table
+pExpr = makeExprParser (try pSequential) table
 
 binary :: String -> HiFun -> ParsecT Void String Identity (HiExpr -> HiExpr -> HiExpr)
 binary name f =
